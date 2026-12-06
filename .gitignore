@@ -1,0 +1,6 @@
+# ModelSim
+work/
+*.wlf
+*.mti
+*.mpf
+transcript
