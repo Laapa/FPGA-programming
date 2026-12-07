@@ -67,4 +67,19 @@ always @(posedge clk) begin
     endcase
 end
 
+always @(posedge clk) begin
+    if (rst) begin
+        data_o <= 32'd0;
+        data_o_dv <= 1'b0;
+    end else
+        case (state)
+        DONE: begin
+        data_o <= sr_q;
+        data_o_dv <= 1;
+        end
+        default: begin
+            data_o_dv <= 0;
+        end
+        endcase
+    end
 endmodule
