@@ -2,10 +2,10 @@
 module tb_shift_reg;
     reg clk;
     reg load;
-    reg [7:0] data_in;
+    reg [31:0] data_in;
     reg di;
     wire do_o;
-    wire [7:0] q;
+    wire [31:0] q;
     reg rst;
         shift_reg dut
         (
@@ -29,12 +29,12 @@ module tb_shift_reg;
         di = 0;
         data_in = 0;
         #40;
-        data_in = 8'b10110010;
+        data_in = 32'h12789B3F;
         load = 1;
         #20;
         load = 0;
         di = 1;
-        #160;
+        #640;
         $stop;
     end
 endmodule
