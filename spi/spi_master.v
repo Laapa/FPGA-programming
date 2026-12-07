@@ -5,7 +5,7 @@ module spi_master (
     input wire [7:0] data_i,
     output reg [31:0] data_o,
     output reg data_o_dv,
-    output reg cs,
+    output wire cs,
     output wire sclk,
     output wire do_o,
     input wire di
@@ -41,5 +41,30 @@ wire [31:0] load_data;
         .cnt()
     );
 
+assign en = (state == SHIFT);
+assign clear = (state != SHIFT);
+assign load = (state == IDLE) && (stb);
+assign cs = (state != SHIFT);
+assign load_data = {data_i [7:0], 24'd0};
+
+always @(posedge clk) begin
+    if (rst) begin
+    state <= IDLE;
+    end else case(state)
+
+        IDLE: if (stb == 1) begin
+            state <= SHIFT;
+            end
+
+        SHIFT: if (done == 1) begin
+            state <= DONE;
+            end
+
+        DONE: state <= IDLE;
+
+        default: state <= IDLE;
+
+    endcase
+end
 
 endmodule
