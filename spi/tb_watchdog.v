@@ -34,4 +34,3 @@ module tb_watchdog;
         $stop;
     end
 endmodule
-

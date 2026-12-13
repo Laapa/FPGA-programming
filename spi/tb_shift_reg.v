@@ -13,6 +13,7 @@ module tb_shift_reg;
             .load(load),
             .data_in(data_in),
             .di(di),
+            .en(1'b1),
             .do_o(do_o),
             .q(q),
             .rst(rst)

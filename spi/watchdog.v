@@ -12,9 +12,9 @@ module watchdog (
     always @(posedge clk) begin
         counter <= counter + 1;
         if (rst) begin
-            counter <= 14'd0;
+            counter <= 14'd0;   
         end else if (!cs) begin
-            counter <= 14'd0;
+            counter <= 14'd0;                   
         end else if (counter == LIMIT) begin
             counter <= LIMIT;
         end

@@ -85,5 +85,3 @@ assign cs = (state != SHIFT);
 
 
 endmodule
-
-

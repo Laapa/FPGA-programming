@@ -1,6 +1,5 @@
 module spi_master #(
     parameter WIDTH = 32,
-    localparam DEPTH = $clog2(WIDTH)
 )
 (
     input wire clk,
@@ -32,9 +31,9 @@ wire [WIDTH-1:0] load_data;
         .clk(clk),
         .rst(rst),
         .load(load),
-        .en(en),
         .data_in(load_data),
         .di(di),
+        .en(en),
         .do_o(do_o),
         .q(sr_q)
     );
@@ -92,6 +91,3 @@ always @(posedge clk) begin
         endcase
     end
 endmodule
-
-
-

@@ -28,8 +28,8 @@ module tb_spi_master;
     shift_reg u_slave (
         .clk(clk),
         .rst(rst),
-        .load(cs),
         .en(1'b1),
+        .load(cs),
         .data_in(32'hCAFE1234),
         .di(do_o),
         .do_o(s_do),
