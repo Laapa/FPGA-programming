@@ -29,6 +29,7 @@ module tb_spi_master;
         .clk(clk),
         .rst(rst),
         .load(cs),
+        .en(1'b1),
         .data_in(32'hCAFE1234),
         .di(do_o),
         .do_o(s_do),

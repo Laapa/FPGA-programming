@@ -1,19 +1,22 @@
-module counter(
-    output wire [4:0] cnt,
+module counter #(
+    parameter WIDTH = 32,
+    localparam DEPTH = $clog2(WIDTH)
+)(
+    output wire [DEPTH-1:0] cnt,
     output wire done,
     input wire clk,
     input wire rst,
     input wire en,
     input wire clear
 );
-reg [4:0] inreg;
+reg [DEPTH-1:0] inreg;
 assign cnt = inreg;
-assign done = (inreg == 5'd31);
+assign done = (inreg == WIDTH-1);
 always @(posedge clk) begin
     if (rst) begin
-        inreg <= 5'd0;
+        inreg <= {DEPTH{1'b0}};
     end else if (clear) begin
-        inreg <= 5'd0;
+        inreg <= {DEPTH{1'b0}};
     end else if (en) begin
         inreg <= inreg + 1;
     end

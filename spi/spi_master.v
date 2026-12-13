@@ -1,9 +1,13 @@
-module spi_master (
+module spi_master #(
+    parameter WIDTH = 32,
+    localparam DEPTH = $clog2(WIDTH)
+)
+(
     input wire clk,
     input wire rst,
     input wire stb,
     input wire [7:0] data_i,
-    output reg [31:0] data_o,
+    output reg [WIDTH-1:0] data_o,
     output reg data_o_dv,
     output wire cs,
     output wire sclk,
@@ -19,20 +23,25 @@ wire load;
 wire en;
 wire clear;
 wire done;
-wire [31:0] sr_q;
-wire [31:0] load_data;
+wire [WIDTH-1:0] sr_q;
+wire [WIDTH-1:0] load_data;
 
-    shift_reg u_sr(
+    shift_reg #(
+        .WIDTH(WIDTH)
+    ) u_sr(
         .clk(clk),
         .rst(rst),
         .load(load),
+        .en(en),
         .data_in(load_data),
         .di(di),
         .do_o(do_o),
         .q(sr_q)
     );
 
-    counter u_cnt(
+    counter #(
+        .WIDTH(WIDTH)
+    ) u_cnt(
         .clk(clk),
         .rst(rst),
         .en(en),
@@ -45,7 +54,7 @@ assign en = (state == SHIFT);
 assign clear = (state != SHIFT);
 assign load = (state == IDLE) && (stb);
 assign cs = (state != SHIFT);
-assign load_data = {data_i [7:0], 24'd0};
+assign load_data = {data_i [7:0], {WIDTH-8{1'b0}}};
 
 always @(posedge clk) begin
     if (rst) begin
@@ -69,7 +78,7 @@ end
 
 always @(posedge clk) begin
     if (rst) begin
-        data_o <= 32'd0;
+        data_o <= {WIDTH{1'b0}};
         data_o_dv <= 1'b0;
     end else
         case (state)
@@ -83,3 +92,6 @@ always @(posedge clk) begin
         endcase
     end
 endmodule
+
+
+

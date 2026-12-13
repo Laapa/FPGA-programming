@@ -1,27 +1,22 @@
 module watchdog (
     input wire clk,
     input wire rst,
-    input wire en,
-    input wire clear,
-    output reg timeout
+    input wire cs,
+    output wire timeout
 );
-    reg [31:0] counter;
+
+    localparam LIMIT = 14'd10000;
+    reg [13:0] counter;
+    assign timeout = (counter == LIMIT);
+
     always @(posedge clk) begin
+        counter <= counter + 1;
         if (rst) begin
-            counter <= 32'd0;
-            timeout <= 1'b0;
-        end else if (clear) begin
-            counter <= 32'd0;
-            timeout <= 1'b0;
-        end else if (en) begin
-            if (counter == 32'hFFFFFFFF) begin
-                timeout <= 1'b1;
-            end else begin
-                counter <= counter + 1;
-                timeout <= 1'b0;
-            end
-        end else begin
-            timeout <= 1'b0;
+            counter <= 14'd0;
+        end else if (!cs) begin
+            counter <= 14'd0;
+        end else if (counter == LIMIT) begin
+            counter <= LIMIT;
         end
     end
 endmodule
