@@ -1,5 +1,5 @@
 module spi_master #(
-    parameter WIDTH = 32,
+    parameter WIDTH = 32
 )
 (
     input wire clk,

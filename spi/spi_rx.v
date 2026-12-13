@@ -6,14 +6,14 @@ module spi_rx #(
     input wire CSn,
     input wire rst,
     input wire di,
-    output reg [WIDTH-1:0] data_o
-
+    output reg [WIDTH-1:0] data_o,
+    output reg data_o_dv
 );
 
 reg CSn_prev;
 reg [WIDTH-1:0] rx;
-wire stb_end;
 
+wire stb_end;
 assign stb_end = (CSn_prev == 1'b0) && (CSn == 1'b1);
 
 always @(posedge clk) begin
@@ -24,6 +24,7 @@ always @(posedge clk) begin
 end
 
 always @(posedge clk) begin
+    data_o_dv <= stb_end;
     if (rst) begin
         data_o <= 0;
         rx <= 0;
