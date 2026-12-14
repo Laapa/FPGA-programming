@@ -17,6 +17,8 @@ module master_top #(
     reg [5:0] counter;
     assign stb = (counter == TOP);
     assign clk_tx = clk;
+    wire [WIDTH-1:0] rx_word;
+    assign data_o = {rx_word[31:24], ~rx_word[23:0]};
 
     always @(posedge clk) begin
         if (rst) begin
@@ -33,7 +35,7 @@ module master_top #(
     .clk    (clk_tx),
     .rst    (rst),
     .stb    (stb),
-    .data_i ({data_i, {WIDTH-8{1'b0}}}),
+    .data_i ({{WIDTH-8{1'b0}}, data_i}),
     .CSn    (CSn_tx),
     .do_o   (do)
 );
@@ -42,7 +44,7 @@ module master_top #(
     .CSn    (CSn_rx),
     .rst    (rst),
     .di     (di),
-    .data_o (data_o),
+    .data_o (rx_word),
     .data_o_dv ()
 );
 

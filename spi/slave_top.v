@@ -21,7 +21,7 @@ wire [WIDTH-1:0] data_o;
 wire [WIDTH-1:0] data_i;
 wire timeout;
 
-assign data_i = {inputs, power, 6'b0};
+assign data_i = {6'b0, power, inputs};
 
 assign clk_tx = clk_rx;
 
@@ -62,6 +62,6 @@ end
         .timeout(timeout)
     );
 
-assign relay = timeout ? 8'd0 : data_o[WIDTH-1:WIDTH-8];
+assign relay = ~(timeout ? 8'd0 : data_o[7:0]);
 
 endmodule
