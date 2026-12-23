@@ -1,6 +1,6 @@
 module counter #(
     parameter WIDTH = 32,
-    localparam DEPTH = $clog2(WIDTH)
+    parameter DEPTH = $clog2(WIDTH)
 )(
     output wire [DEPTH-1:0] cnt,
     output wire done,

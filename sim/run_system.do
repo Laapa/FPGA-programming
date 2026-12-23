@@ -1,6 +1,10 @@
+# Запуск: в ModelSim  cd <проект>/sim ;  do run_system.do
 quit -sim
 vlib work
-vlog shift_reg.v counter.v spi_tx.v spi_rx.v watchdog.v master_top.v slave_top.v tb_systemall.v
+vlog ../rtl/common/counter.v ../rtl/common/shift_reg.v ../rtl/common/watchdog.v \
+     ../rtl/spi/spi_tx.v ../rtl/spi/spi_rx.v \
+     ../rtl/top/master_top.v ../rtl/top/slave_top.v \
+     ../tb/tb_system.v
 vsim -voptargs=+acc work.tb_system
 
 add wave -divider "MASTER -> SLAVE"
@@ -26,6 +30,12 @@ add wave -label clk10          /tb_system/clk10
 add wave -label CSn_sync       /tb_system/u_slave/CSn_sync
 add wave -label wd_counter -radix unsigned  /tb_system/u_slave/u_wd/counter
 add wave -label timeout        /tb_system/u_slave/timeout
+
+add wave -divider "MASTER LINK (clk)"
+add wave -label cut            /tb_system/cut
+add wave -label m_CSn_sync     /tb_system/u_master/CSn_sync
+add wave -label m_kick         /tb_system/u_master/kick
+add wave -label m_link_ok      /tb_system/m_link_ok
 
 run -all
 

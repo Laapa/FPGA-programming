@@ -1,6 +1,13 @@
-# ModelSim
+# ModelSim (все что с ним связано)
 work/
 *.wlf
 *.mti
 *.mpf
 transcript
+
+# Quartus (генерируется сам)
+db/
+incremental_db/
+output_files/
+*.qws
+*.ipinfo

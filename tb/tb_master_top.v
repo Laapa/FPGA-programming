@@ -11,12 +11,19 @@ module tb_master_top;
     wire cs;                 // провод CSn:    CSn_tx -> CSn_rx
     wire d;                  // провод данных: do     -> di
     wire [31:0] data_o;      // слово, принятое мастером
+    wire link_ok;            // 0 после сброса, 1 после первого принятого кадра
 
     master_top u_master (
         .clk    (clk),
         .rst    (rst),
         .data_i (data_i),
         .data_o (data_o),
+        .link_ok(link_ok),
+        .gen_on (1'b0),          // блокиратор здесь не проверяем: генератор выключен
+        .data_mask(26'd0),
+        .rf_rst (1'b0),
+        .data_flt(),
+        .rdy    (),
         .clk_tx (c),
         .CSn_tx (cs),
         .do     (d),

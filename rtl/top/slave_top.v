@@ -11,6 +11,7 @@ module slave_top #(
     input wire di,
     output wire do_o,
     output wire [7:0] relay,
+    output wire rdy,                // 1 = все подсистемы в норме (от блокиратора мастера, бит 8 кадра)
     input wire [23:0] inputs,
     input wire [1:0] power
 );
@@ -20,9 +21,13 @@ wire data_o_dv;
 wire [WIDTH-1:0] data_o;
 wire [WIDTH-1:0] data_i;
 wire timeout;
+wire kick;
+reg CSn_meta;
+reg CSn_sync;
+reg CSn_prev;
 
 assign data_i = {6'b0, power, inputs};
-
+assign kick = (CSn_prev == 1'b0) && (CSn_sync == 1'b1);
 assign clk_tx = clk_rx;
 
     spi_tx #(.WIDTH(WIDTH)) u_tx (
@@ -42,26 +47,26 @@ assign clk_tx = clk_rx;
     .data_o_dv (stb)
 );
 
-reg CSn_meta;
-reg CSn_sync;
-
 always @(posedge clk10) begin
     if (rst) begin
         CSn_meta <= 1'b1;
         CSn_sync <= 1'b1;
+        CSn_prev <= 1'b1;
     end else begin
         CSn_meta <= CSn_rx;
         CSn_sync <= CSn_meta;
+        CSn_prev <= CSn_sync;
     end
 end
 
     watchdog u_wd(
         .clk(clk10),
         .rst(rst),
-        .cs(CSn_sync),
+        .kick(kick),
         .timeout(timeout)
     );
 
 assign relay = ~(timeout ? 8'd0 : data_o[7:0]);
+assign rdy   = timeout ? 1'b0 : data_o[8];   // нет кадров от мастера -> не "всё в норме"
 
 endmodule
