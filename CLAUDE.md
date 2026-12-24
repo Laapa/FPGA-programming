@@ -110,7 +110,14 @@
   1 ctrl_reg (w, бит 0 -> intl_rst), 2 data_i (r), 3 data_flt (r),
   4 status (r) = {gen_on, link_ok, rdy}. Пустые адреса и ctrl_reg читаются как 0.
   state наружу не выводим (решение пользователя): в аварии data_flt != 0.
-- ДАЛЬШЕ: блок `dio` со своим Avalon slave, вынести intl из master_top.
+- СЕЙЧАС: блок `dio` = переделанный master_top (почтальон: spi_tx, spi_rx, watchdog), оба
+  блока в одном Cyclone V, соединены проводами. Код dio ещё не начат, разбираем порты.
+  Шаги: (1) вынуть intl из master_top; (2) добавить в dio Avalon (минимум регистров, остальные
+  придут с задачей 2); (3) поправить tb_system и tb_master_top (может Claude);
+  (4) Platform Designer в Quartus 18.1.
+- Решено: из dio уходят порты gen_on, data_mask, intl_rst, data_flt (они теперь в intl_avs).
+- ЗАДАН ВОПРОС, ответа ещё нет: rdy вычисляет intl_avs, а dio отправляет его в slave (бит 8
+  кадра) - для dio это input или output? Ответ не подсказывать.
 
 ### Задача 2 — режимы REG / PULSE для data_i блока dio (после шины)
 - Две НЕЗАВИСИМЫЕ настройки (пользователь в этом путался):
@@ -143,3 +150,5 @@
   прогнаны в ModelSim 10.5b (C:/intelFPGA_lite/18.1): tb_intl 49, tb_system 16 проверок - PASS.
   Quartus 13.1 (нужен для slave): установщик, похоже, битый (падает на mentor/hps_hmctl.v).
 - 2026-12-25: intl_avs готов, tb_intl_avs (108 проверок) - PASS в ModelSim, запуск sim/run_tb_intl_avs.do.
+- 2026-12-25: переименование и intl_avs закоммичены в главную ветку claude/eager-allen-xpbml3
+  (ветки main нет), пуш делает пользователь. Остановились на портах dio (вопрос про rdy).
