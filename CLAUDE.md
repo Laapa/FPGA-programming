@@ -59,18 +59,18 @@
 - slave_top: свой watchdog; по таймауту гасит relay и выход rdy.
 
 ### Блокиратор intl (`rtl/interlock/intl.v`) — готово, стоит внутри master_top
-- Порты: clk_i, rst_i, data_i[N], data_mask[N] (1 = игнорировать бит), rf_rst (импульс
+- Порты: clk_i, rst_i, data_i[N], data_mask[N] (1 = игнорировать бит), intl_rst (импульс
   сброса аварии оператором), gen_on (генератор включён и запитан), link_ok;
   выходы rdy, data_flt[N:0].
 - Автомат: IDLE -gen_on-> MONITOR; MONITOR: !rdy -> FAULT (приоритет), иначе !gen_on -> IDLE;
-  FAULT -rf_rst-> IDLE; default -> FAULT (fail-safe).
-- `rdy = (FAULT || !link_ok) ? 0 : &(data_i | data_mask)`. В FAULT rdy = 0 до rf_rst.
+  FAULT -intl_rst-> IDLE; default -> FAULT (fail-safe).
+- `rdy = (FAULT || !link_ok) ? 0 : &(data_i | data_mask)`. В FAULT rdy = 0 до intl_rst.
 - `data_flt <= (state != IDLE) ? data_flt | {~link_ok, ~(data_i | data_mask)} : 0;`
   — накопление всех упавших бит; старший бит [N] = потеря связи. First-out не нужен.
 - rdy — НЕ разрешение генератору, а «все подсистемы в норме» для конечного оборудования.
   Путь: rdy -> бит 8 кадра -> выход rdy slave (1 = норма, без инверсии).
 - В master_top: N = 26, data_i = data_o[25:0] (вход активен = норма; power 1 = норма).
-  gen_on, data_mask, rf_rst — пока порты-заглушки (в будущем — регистры SoC/CPU/EPICS).
+  gen_on, data_mask, intl_rst — пока порты-заглушки (в будущем — регистры SoC/CPU/EPICS).
 - Урок: снимать маску можно только после задержки данных (~1-2 мкс).
 
 ### Тесты — все PASS
@@ -89,7 +89,7 @@
 
 ## ТЕКУЩАЯ РАБОТА (с 2026-12-24): шина Avalon и режимы REG/PULSE
 Листы руководителя: `docs/task2_sheet1..4_*.webp` (посмотреть перед работой).
-Код ещё не начат. Порядок выбрал пользователь: сначала шина, потом режимы.
+Порядок выбрал пользователь: сначала шина, потом режимы.
 
 ### Задача 1 — Avalon-MM (сейчас здесь)
 - Два отдельных блока для Platform Designer (Qsys): `dio` (связь со slave) и `intl`,
@@ -103,9 +103,14 @@
   data_flt (r) и status (r) — адреса выбирает пользователь.
 - gen_on и link_ok на листе — обычные провода, не регистры.
 - На листе перед `if (write)` стоит `ctrl_reg <= 0`, для data_mask такого нет.
-- ЗАДАН ВОПРОС, ответа ещё нет: дорисовать диаграмму (write в такте 2: адрес 0, число 5;
-  в такте 5: адрес 1, число 1) для data_mask и ctrl_reg; почему они ведут себя по-разному
-  и какой вход intl просится на ctrl_reg. Ответ не подсказывать.
+- РАЗОБРАНО: диаграмма записи. data_mask держит значение (настройка), ctrl_reg = 1 ровно
+  один такт (команда) из-за `ctrl_reg <= 0`; ctrl_reg идёт на intl_rst. Если бы он залип в 1,
+  авария не дожидалась бы оператора.
+- ГОТОВО: обёртка `rtl/interlock/intl_avs.v` (N = 26). Карта: 0 data_mask (r/w),
+  1 ctrl_reg (w, бит 0 -> intl_rst), 2 data_i (r), 3 data_flt (r),
+  4 status (r) = {gen_on, link_ok, rdy}. Пустые адреса и ctrl_reg читаются как 0.
+  state наружу не выводим (решение пользователя): в аварии data_flt != 0.
+- ДАЛЬШЕ: блок `dio` со своим Avalon slave, вынести intl из master_top.
 
 ### Задача 2 — режимы REG / PULSE для data_i блока dio (после шины)
 - Две НЕЗАВИСИМЫЕ настройки (пользователь в этом путался):
@@ -134,3 +139,7 @@
   компьютера. В начале следующей сессии спросить, какая новая задача.
 - 2026-12-24: получена новая задача (см. «ТЕКУЩАЯ РАБОТА»). Тесты прогнаны в Icarus
   (-g2005): tb_intl 49 проверок и tb_system 16 проверок — PASS. Работа переносится в VS Code.
+- 2026-12-25: rf_rst переименован в intl_rst (имя с листа 1) в rtl, tb, sim. Все 8 тестбенчей
+  прогнаны в ModelSim 10.5b (C:/intelFPGA_lite/18.1): tb_intl 49, tb_system 16 проверок - PASS.
+  Quartus 13.1 (нужен для slave): установщик, похоже, битый (падает на mentor/hps_hmctl.v).
+- 2026-12-25: intl_avs готов, tb_intl_avs (108 проверок) - PASS в ModelSim, запуск sim/run_tb_intl_avs.do.
