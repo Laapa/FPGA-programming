@@ -5,7 +5,7 @@ parameter N = 32
     input rst_i,
     input [N-1:0] data_i,
     input [N-1:0] data_mask,
-    input rf_rst,
+    input intl_rst,
     input gen_on,
     input link_ok,
     output reg [N:0] data_flt,
@@ -44,7 +44,7 @@ always @(posedge clk_i) begin
                 end
             end
             FAULT: begin
-                if (rf_rst) begin
+                if (intl_rst) begin
                     state <= IDLE;
                 end
             end

@@ -14,7 +14,7 @@ module master_top #(
     output wire link_ok,             // 1 = связь со slave есть (для блокиратора intl)
     input wire gen_on,
     input wire [25:0] data_mask,
-    input wire rf_rst,
+    input wire intl_rst,
     output wire [26:0] data_flt,
     output wire rdy
 );
@@ -97,7 +97,7 @@ module master_top #(
         .gen_on(gen_on),
         .data_i(data_o[25:0]),
         .data_mask(data_mask),
-        .rf_rst(rf_rst),
+        .intl_rst(intl_rst),
         .data_flt(data_flt),
         .rdy(rdy),
         .link_ok(~timeout)

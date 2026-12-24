@@ -16,7 +16,7 @@ module tb_intl;
     reg          rst_i;
     reg  [N-1:0] data_i;
     reg  [N-1:0] data_mask;
-    reg          rf_rst;
+    reg          intl_rst;
     reg          gen_on;
     reg          link_ok;
     wire [N:0]   data_flt;
@@ -27,7 +27,7 @@ module tb_intl;
         .rst_i(rst_i),
         .data_i(data_i),
         .data_mask(data_mask),
-        .rf_rst(rf_rst),
+        .intl_rst(intl_rst),
         .gen_on(gen_on),
         .link_ok(link_ok),
         .data_flt(data_flt),
@@ -64,7 +64,7 @@ module tb_intl;
     // сброс модуля и входов в исходное: генератор выключен, связь есть, датчики в норме
     task do_reset;
         begin
-            rst_i = 1; gen_on = 0; link_ok = 1; data_i = ALL_OK; data_mask = 0; rf_rst = 0;
+            rst_i = 1; gen_on = 0; link_ok = 1; data_i = ALL_OK; data_mask = 0; intl_rst = 0;
             tick; tick;
             rst_i = 0;
             tick;
@@ -72,12 +72,12 @@ module tb_intl;
         end
     endtask
 
-    // уборка после аварии: датчики в норме, связь есть, генератор выключен, rf_rst
+    // уборка после аварии: датчики в норме, связь есть, генератор выключен, intl_rst
     task clear_fault;
         begin
-            data_i = ALL_OK; data_mask = 0; link_ok = 1; gen_on = 0; rf_rst = 1;
+            data_i = ALL_OK; data_mask = 0; link_ok = 1; gen_on = 0; intl_rst = 1;
             tick;
-            rf_rst = 0;
+            intl_rst = 0;
             tick;
             check("CL", IDLE, 1, 0);
         end
@@ -102,10 +102,10 @@ module tb_intl;
         tick; check("2c", FAULT, 0, 9'b0_0000_0100);
 
         // ---------------------------------------------------------------
-        $display("3. rf_rst with generator on -> IDLE -> MONITOR, flt cleared");
-        rf_rst = 1;
+        $display("3. intl_rst with generator on -> IDLE -> MONITOR, flt cleared");
+        intl_rst = 1;
         tick; check("3a", IDLE, 1, 9'b0_0000_0100);   // flt чистится на следующем такте
-        rf_rst = 0;
+        intl_rst = 0;
         tick; check("3b", MONITOR, 1, 0);
 
         // ---------------------------------------------------------------
@@ -172,22 +172,22 @@ module tb_intl;
         tick; check("11d", FAULT, 0, 9'b0_1000_0001);
 
         // ---------------------------------------------------------------
-        $display("12. rf_rst with fault still present (sensor 3), gen_on=1 -> FAULT again");
+        $display("12. intl_rst with fault still present (sensor 3), gen_on=1 -> FAULT again");
         data_i[3] = 0;
-        rf_rst = 1;
+        intl_rst = 1;
         tick; check("12a", IDLE, 0, 9'b0_1000_1001);  // в FAULT успел накопиться и датчик 3
-        rf_rst = 0;
+        intl_rst = 0;
         tick; check("12b", MONITOR, 0, 0);
         tick; check("12c", FAULT, 0, 9'b0_0000_1000);
         clear_fault;
 
         // ---------------------------------------------------------------
-        $display("13. rf_rst in MONITOR -> ignored");
+        $display("13. intl_rst in MONITOR -> ignored");
         gen_on = 1;
         tick; check("13a", MONITOR, 1, 0);
-        rf_rst = 1;
+        intl_rst = 1;
         tick; check("13b", MONITOR, 1, 0);
-        rf_rst = 0;
+        intl_rst = 0;
         tick; check("13c", MONITOR, 1, 0);
 
         // ---------------------------------------------------------------

@@ -21,7 +21,7 @@ module tb_master_top;
         .link_ok(link_ok),
         .gen_on (1'b0),          // блокиратор здесь не проверяем: генератор выключен
         .data_mask(26'd0),
-        .rf_rst (1'b0),
+        .intl_rst (1'b0),
         .data_flt(),
         .rdy    (),
         .clk_tx (c),

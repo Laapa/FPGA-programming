@@ -8,7 +8,7 @@
 // 4) обрыв кабеля slave -> мастер: через 200 мкс link_ok мастера = 0, потом связь возвращается.
 // Блокиратор intl в мастере (сценарии 5-8, с самопроверкой):
 // 5) все входы в норме, генератор включён -> MONITOR, rdy = 1;
-// 6) вход 7 на slave'е ушёл в аварию -> FAULT, бит 7 в data_flt, сброс rf_rst;
+// 6) вход 7 на slave'е ушёл в аварию -> FAULT, бит 7 в data_flt, сброс intl_rst;
 // 7) замаскированный вход 3 в аварии -> MONITOR, ничего;
 // 8) обрыв кабеля в MONITOR -> через 200 мкс FAULT, бит связи data_flt[26];
 // 9) обрыв линии мастер -> slave в MONITOR -> slave сам гасит ногу rdy по своему сторожу.
@@ -31,7 +31,7 @@ module tb_system;
     // блокиратор: заглушки вместо регистров CPU
     reg         gen_on;
     reg  [25:0] data_mask;
-    reg         rf_rst;
+    reg         intl_rst;
     wire [26:0] data_flt;
     wire        rdy;
 
@@ -48,7 +48,7 @@ module tb_system;
         .link_ok(m_link_ok),
         .gen_on (gen_on),
         .data_mask(data_mask),
-        .rf_rst (rf_rst),
+        .intl_rst (intl_rst),
         .data_flt(data_flt),
         .rdy    (rdy),
         .clk_tx (m_clk),
@@ -95,13 +95,13 @@ module tb_system;
         end
     endtask
 
-    // rf_rst от оператора: генератор выключен, импульс на пару тактов clk
+    // intl_rst от оператора: генератор выключен, импульс на пару тактов clk
     task operator_reset;
         begin
             gen_on = 1'b0;
-            rf_rst = 1'b1;
+            intl_rst = 1'b1;
             #40;
-            rf_rst = 1'b0;
+            intl_rst = 1'b0;
             #100;
         end
     endtask
@@ -116,7 +116,7 @@ module tb_system;
         power     = 2'b10;
         gen_on    = 1'b0;
         data_mask = 26'h3000000;     // маскируем питание: после сброса data_o[25:0] = 00ffffff -> "всё в норме"
-        rf_rst    = 1'b0;
+        intl_rst    = 1'b0;
         repeat (3) @(posedge clk10);
         rst = 1'b0;
 
@@ -161,7 +161,7 @@ module tb_system;
         if (s_rdy !== 1'b1) begin errors = errors + 1; $display("  FAIL 5c: slave rdy pin=%b, exp 1", s_rdy); end
 
         // 6) вход 7 ушёл в аварию
-        $display("6. Slave input 7 fails -> FAULT, data_flt bit 7; rf_rst -> IDLE");
+        $display("6. Slave input 7 fails -> FAULT, data_flt bit 7; intl_rst -> IDLE");
         inputs[7] = 1'b1;
         #3000;
         check("6a", FAULT, 0, 27'h0000080);
