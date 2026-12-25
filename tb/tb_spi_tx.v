@@ -25,7 +25,9 @@ module tb_spi_tx;
         .rst    (rst),
         .CSn    (CSn),
         .di     (d),
-        .data_o (data_o)
+        .data_o (data_o),
+        .data_o_dv (),
+        .frame_ok ()
     );
 
     // clk 50 МГц: период 20 нс

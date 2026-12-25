@@ -21,13 +21,16 @@ wire data_o_dv;
 wire [WIDTH-1:0] data_o;
 wire [WIDTH-1:0] data_i;
 wire timeout;
+wire frame_end;
+wire frame_ok;
 wire kick;
 reg CSn_meta;
 reg CSn_sync;
 reg CSn_prev;
 
 assign data_i = {6'b0, power, inputs};
-assign kick = (CSn_prev == 1'b0) && (CSn_sync == 1'b1);
+assign frame_end = (CSn_prev == 1'b0) && (CSn_sync == 1'b1);
+assign kick = frame_end && frame_ok;   // сторож кормится только целыми кадрами
 assign clk_tx = clk_rx;
 
     spi_tx #(.WIDTH(WIDTH)) u_tx (
@@ -44,7 +47,8 @@ assign clk_tx = clk_rx;
     .rst    (rst),
     .di     (di),
     .data_o (data_o),
-    .data_o_dv (stb)
+    .data_o_dv (stb),               // ответ только на целый кадр
+    .frame_ok (frame_ok)
 );
 
 always @(posedge clk10) begin

@@ -34,7 +34,26 @@
 - `rtl/common/` — counter, shift_reg, watchdog
 - `rtl/spi/` — spi_tx, spi_rx
 - `rtl/interlock/` — intl (блокиратор)
-- `rtl/top/` — master_top (Cyclone V SoC), slave_top (Cyclone III)
+- `rtl/top/` — dio + dio_avs (Cyclone V SoC, бывший master_top), slave_top (Cyclone III)
+- `rtl/interlock/` — intl + intl_avs
+- Коммит 2026-12-25 (dio, dio_avs, починка spi_rx) запушен пользователем в GitLab.
+- Quartus 18.1 Lite + Platform Designer стоят в C:/intelFPGA_lite/18.1. Проекта Quartus для
+  Cyclone V ещё нет (есть только quartus/slave под 13.1).
+- 2026-12-25: про мастер известно только «Cyclone V» — ни платы, ни конкретного чипа, ни какой
+  процессор (HPS или Nios II) — неизвестно. Не допытываться; не зависящее от железа делать.
+- В Quartus 18.1 НЕ установлена поддержка Cyclone V (только Cyclone IV E/GX, MAX II/V);
+  нужен cyclonev-18.1.0.625.qdz — решение пользователя. Claude умеет гонять quartus_sh/map/fit/sta
+  из командной строки сам (C:/intelFPGA_lite/18.1/quartus/bin64).
+- 2026-12-25 проверка синтезом (временный проект в scratchpad, EP4CE22F17C6, верхушка
+  dio_avs + intl_avs): 0 ошибок; 363 LE, 281 регистр; Fmax clk 133 МГц при нужных 50 — запас.
+  Предупреждения безвредные: усечение 32->N в counter/dio/intl/watchdog (`+ 1`), неиспользуемые
+  i_writedata[31:26] и нулевые i_readdata[31:27]. Порт `do` (ключевое слово SystemVerilog)
+  переименован в do_o в dio, dio_avs, tb_dio, tb_dio_avs, tb_system — тесты PASS, синтез без
+  предупреждения 10463.
+- Файл cyclonev-18.1.0.625 (1).qdz лежит в Desktop/All/Quartus Lite 18, но НЕ установлен.
+  Объяснено: убрать " (1)" из имени, Quartus -> Tools -> Install Devices (возможно, от админа).
+  На будущее для настоящего проекта: SDC с derive_clock_uncertainty и задержками ввода-вывода
+  линий связи (source-synchronous).
 - `tb/tb_<module>.v`, `sim/run_<tb>.do`
 - `quartus/slave/` — проект Quartus для slave (пути к исходникам `../../rtl/...`)
 
@@ -116,8 +135,41 @@
   придут с задачей 2); (3) поправить tb_system и tb_master_top (может Claude);
   (4) Platform Designer в Quartus 18.1.
 - Решено: из dio уходят порты gen_on, data_mask, intl_rst, data_flt (они теперь в intl_avs).
-- ЗАДАН ВОПРОС, ответа ещё нет: rdy вычисляет intl_avs, а dio отправляет его в slave (бит 8
-  кадра) - для dio это input или output? Ответ не подсказывать.
+- Отвечено верно: rdy для dio — input (вычисляет intl внутри intl_avs; обёртка сама ничего
+  не считает — пользователь поправил формулировку).
+- Провода dio -> intl_avs: data_i (26 бит принятых данных) и link_ok. gen_on — внешний
+  провод, не из dio (откуда — пока неважно, решение пользователя).
+- 2026-12-25 ГОТОВ шаг 1: `rtl/top/dio.v` (написал Claude по просьбе пользователя) = master_top
+  без intl; порты clk, rst, линии slave, data_i[7:0], rdy (in), data_o[31:0], link_ok.
+  Проверено: dio + intl в обёртке с портами master_top проходит tb_system (16 PASS).
+  master_top.v пока оставлен (на нём tb_system / tb_master_top).
+- 2026-12-25 ГОТОВ шаг 2 (написал Claude по просьбе, пользователь хочет потом обсудить):
+  `rtl/top/dio_avs.v` = обёртка вокруг dio (как intl_avs вокруг intl), Avalon только чтение:
+  0 data_o (r), 1 status = {31'b0, link_ok} (r), остальное 0; read latency 1. data_i[7:0] (реле)
+  и rdy — пока провода (решение пользователя: по шине читать только data_o и link_ok).
+  tb_dio_avs (dio_avs + slave_top, 9 сценариев, 48 проверок) PASS, в т.ч. на чистой библиотеке.
+  Открытые темы для обсуждения: clk шины = clk dio (один домен); кто будет задавать реле
+  (data_i) — придёт с задачей 2 (data_i_avs).
+- Объяснено подробно (почему разрезали, обёртки, latency, байтовые адреса base+4*N).
+  Вопрос «base 0x100 -> адрес link_ok?» пользователь не знал; дана подсказка (регистр 1,
+  4 байта на регистр), ответ ещё не получен.
+- 2026-12-25 ГОТОВ шаг 3 (сделал Claude по просьбе): tb_system на dio_avs + intl_avs, mask и
+  сброс аварии пишутся по шине, часть проверок чтением по шине (22 проверки). tb_master_top ->
+  tb_dio (петля, run_dio.do). master_top.v, tb_master_top.v, run_master_top.do удалены.
+  run_system.do дополнен intl/dio файлами (хвост про недостающий intl.v закрыт).
+- НАЙДЕНА ДЫРА (была и раньше, старый тест проходил по везению): если кабель slave->master
+  возвращается посреди кадра, spi_rx принимает обрезанный кадр, подъём CSn даёт kick и
+  мусор попадает в rx_safe/data_o -> лишние биты в data_flt (tb_system 8c FAIL: 6800000
+  вместо 4000000).
+- ПОЧИНЕНО 2026-12-25 (пользователь выгорел, попросил «делай»; Claude сделал): spi_rx считает
+  биты при CSn=0 (насыщение WIDTH+1), по подъёму CSn принимает только ровно WIDTH: data_o и
+  data_o_dv только для целых кадров, новый выход frame_ok. В dio и slave_top
+  kick = frame_end && frame_ok (обрезанный кадр не кормит сторожа — иначе плохой контакт держал
+  бы link_ok=1 с застывшими данными). frame_ok читается в своём домене как rx_word.
+  Тесты: tb_spi_rx самопроверка (6 проверок: целые, обрезанный, 33 бита); tb_system +сценарии
+  10-12 (воткнули посреди кадра в обе стороны; 300 мкс плохого контакта) — 38 проверок PASS.
+  На старом spi_rx новые сценарии падают (10 FAIL, в т.ч. link_ok=1 при плохом контакте).
+  Все тесты PASS на чистой копии. Slave (Quartus) надо пересинтезировать — spi_rx общий.
 
 ### Задача 2 — режимы REG / PULSE для data_i блока dio (после шины)
 - Две НЕЗАВИСИМЫЕ настройки (пользователь в этом путался):
@@ -133,11 +185,17 @@
 - План: генератор на один канал отдельным модулем, начать с временной диаграммы.
 
 ## Открытые вопросы / хвосты
-- sim/run_system.do: в списке vlog нет intl.v; sim/run_master_top.do: нет intl.v и watchdog.v —
-  на чистом компьютере не соберутся. Пользователь просил пока не править.
 - data_mask и сброс аварии станут регистрами Avalon (задача 1); откуда приходит провод gen_on — не решено.
 - CDC данных на slave (relay берётся из data_o домена clk_rx).
 - Доделать пины Quartus (см. выше).
+
+## Git (ВАЖНО)
+- origin = корпоративный GitLab лаборатории (git.inp.nsk.su/lab62/FPGA_programming). Туда только
+  код: rtl/, tb/, sim/*.do, quartus. README.md, .gitignore, docs/, CLAUDE.md — НЕ в репозиторий,
+  они в локальном .git/info/exclude. Никаких упоминаний Claude в коммитах. Claude не делает
+  add/commit/push сам — даёт пользователю команды, файлы перечисляет явно (не add -A).
+- 2026-12-25: из-за add -A и Co-Authored-By в GitLab попали README, docs и строка про Claude;
+  история переписана force push, на сервере теперь 01cae44 поверх e0e0dbc.
 
 ## Журнал
 - 2026-12-22: интерлок закончен и закоммичен (e0e0dbc). Пользователь пошёл к

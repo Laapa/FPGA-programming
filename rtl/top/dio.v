@@ -1,24 +1,28 @@
-module master_top #(
+// dio: связь со slave (Cyclone V). Бывший master_top без блокиратора внутри.
+// Блокиратор intl_avs стоит рядом в том же чипе и соединён проводами:
+//   dio.data_o[25:0] -> intl_avs.data_i,  dio.link_ok -> intl_avs.link_ok,
+//   intl_avs.rdy     -> dio.rdy (уходит в slave битом 8 кадра).
+module dio #(
     parameter WIDTH = 32
 )(
+    input wire clk,
+    input wire rst,
+    // линии к slave
     input wire clk_rx,
     output wire clk_tx,
     input wire CSn_rx,
     output wire CSn_tx,
     input wire di,
-    output wire do,
-    input wire clk,
-    input wire rst,
-    input wire [7:0] data_i,
-    output wire [WIDTH-1:0] data_o,
-    output wire link_ok,             // 1 = связь со slave есть (для блокиратора intl)
-    input wire gen_on,
-    input wire [25:0] data_mask,
-    input wire intl_rst,
-    output wire [26:0] data_flt,
-    output wire rdy
+    output wire do_o,
+    // данные
+    input wire [7:0] data_i,           // реле slave'а
+    input wire rdy,                    // от блокиратора: все подсистемы в норме
+    output wire [WIDTH-1:0] data_o,    // {power[1:0] без инверсии, входы [23:0] инвертированы}
+    output wire link_ok                // 1 = связь со slave есть
 );
     wire stb;
+    wire frame_end;
+    wire frame_ok;
     wire kick;
     wire timeout;
     reg CSn_meta;
@@ -58,7 +62,7 @@ module master_top #(
     .stb    (stb),
     .data_i ({{WIDTH-9{1'b0}}, rdy, data_i}),   // [8] = rdy (все подсистемы в норме), [7:0] = реле
     .CSn    (CSn_tx),
-    .do_o   (do)
+    .do_o   (do_o)
 );
     spi_rx #(.WIDTH(WIDTH)) u_rx (
     .clk    (clk_rx),
@@ -66,7 +70,8 @@ module master_top #(
     .rst    (rst),
     .di     (di),
     .data_o (rx_word),
-    .data_o_dv ()
+    .data_o_dv (),
+    .frame_ok (frame_ok)
 );
 
     // CSn_rx приходит от slave (чужой домен clk_rx) -> синхронизатор на своём clk
@@ -82,25 +87,17 @@ module master_top #(
         end
     end
 
-    assign kick = (CSn_prev == 1'b0) && (CSn_sync == 1'b1);   // подъём CSn = конец кадра от slave
+    assign frame_end = (CSn_prev == 1'b0) && (CSn_sync == 1'b1);   // подъём CSn = конец кадра от slave
+    // kick только от целого кадра: обрезанный не обновляет данные и не кормит сторожа.
+    // frame_ok (домен clk_rx) меняется сразу после подъёма CSn и к frame_end уже стоит спокойно,
+    // как и rx_word.
+    assign kick = frame_end && frame_ok;
 
     watchdog u_wd(
         .clk(clk),
         .rst(rst),
         .kick(kick),
         .timeout(timeout)
-    );
-
-    intl #(.N(26)) u_intl (
-        .clk_i(clk),
-        .rst_i(rst),
-        .gen_on(gen_on),
-        .data_i(data_o[25:0]),
-        .data_mask(data_mask),
-        .intl_rst(intl_rst),
-        .data_flt(data_flt),
-        .rdy(rdy),
-        .link_ok(~timeout)
     );
 
     assign link_ok = ~timeout;
