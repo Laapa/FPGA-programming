@@ -190,7 +190,7 @@
 - Доделать пины Quartus (см. выше).
 
 ## Git (ВАЖНО)
-- origin = корпоративный GitLab лаборатории (git.inp.nsk.su/lab62/FPGA_programming). Туда только
+- Основной репозиторий — рабочий GitLab пользователя (адрес не записывать: этот репозиторий публичный). Туда только
   код: rtl/, tb/, sim/*.do, quartus. README.md, .gitignore, docs/, CLAUDE.md — НЕ в репозиторий,
   они в локальном .git/info/exclude. Никаких упоминаний Claude в коммитах. Claude не делает
   add/commit/push сам — даёт пользователю команды, файлы перечисляет явно (не add -A).
